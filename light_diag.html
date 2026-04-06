@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Light API Diagnostic</title>
+<style>
+  body { font-family: monospace; background: #111; color: #0f0; padding: 20px; }
+  button { background: #222; color: #0f0; border: 1px solid #0f0; padding: 8px 16px; cursor: pointer; margin: 4px; font-family: monospace; }
+  button:hover { background: #0f0; color: #000; }
+  pre { background: #000; padding: 12px; border: 1px solid #333; margin-top: 10px; white-space: pre-wrap; }
+  .ok  { color: #0f0; }
+  .err { color: #f00; }
+  h3   { color: #ff0; margin-top: 20px; }
+</style>
+</head>
+<body>
+<h2>💡 Light API Diagnostic</h2>
+
+<h3>STEP 1 — Read current DB state</h3>
+<button onclick="doGet()">GET ?action=get</button>
+<pre id="get-out">click button above</pre>
+
+<h3>STEP 2 — Write state to DB</h3>
+<button onclick="doSet(1)">SET state=1 (ON)</button>
+<button onclick="doSet(0)">SET state=0 (OFF)</button>
+<pre id="set-out">click a button above</pre>
+
+<h3>STEP 3 — Read again to confirm write worked</h3>
+<button onclick="doVerify()">GET again (verify)</button>
+<pre id="verify-out">click button above</pre>
+
+<h3>STEP 4 — Check table directly</h3>
+<button onclick="doCheck()">Query DB directly</button>
+<pre id="check-out">click button above</pre>
+
+<script>
+const BASE = window.location.origin + '/esp32';
+
+async function doGet() {
+  const el = document.getElementById('get-out');
+  try {
+    const r = await fetch(BASE + '/light_api.php?action=get');
+    const text = await r.text();
+    el.textContent = 'HTTP ' + r.status + '\n' + text;
+    el.className = r.ok ? 'ok' : 'err';
+  } catch(e) {
+    el.textContent = 'FETCH ERROR: ' + e.message;
+    el.className = 'err';
+  }
+}
+
+async function doSet(state) {
+  const el = document.getElementById('set-out');
+  try {
+    const r = await fetch(BASE + '/light_api.php?action=set', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ state })
+    });
+    const text = await r.text();
+    el.textContent = 'SET state=' + state + '\nHTTP ' + r.status + '\n' + text;
+    el.className = r.ok ? 'ok' : 'err';
+  } catch(e) {
+    el.textContent = 'FETCH ERROR: ' + e.message;
+    el.className = 'err';
+  }
+}
+
+async function doVerify() {
+  const el = document.getElementById('verify-out');
+  try {
+    const r = await fetch(BASE + '/light_api.php?action=get');
+    const d = await r.json();
+    el.textContent = 'state in DB = ' + d.state + '\n' +
+                     (d.state === 1 ? '✅ DB says ON' : '🔴 DB says OFF');
+    el.className = d.state === 1 ? 'ok' : 'err';
+  } catch(e) {
+    el.textContent = 'FETCH ERROR: ' + e.message;
+    el.className = 'err';
+  }
+}
+
+async function doCheck() {
+  const el = document.getElementById('check-out');
+  try {
+    const r = await fetch(BASE + '/light_diag.php');
+    const text = await r.text();
+    el.textContent = text;
+    el.className = 'ok';
+  } catch(e) {
+    el.textContent = 'FETCH ERROR: ' + e.message;
+    el.className = 'err';
+  }
+}
+</script>
+</body>
+</html>
